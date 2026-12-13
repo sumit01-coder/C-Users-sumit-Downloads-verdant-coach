@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "TripOccupancy": {
+      "title": "TripOccupancy",
+      "description": "Public real-time seat occupancy state for a scheduled bus trip (non-PII).",
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "routeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busModelId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "occupiedSeats": {
+          "type": "array",
+          "description": "List of occupied seat IDs (up to 72 seats)."
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["tripId", "routeId", "busModelId", "occupiedSeats", "isPublic", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Confirmed or cancelled bus ticket booking belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "routeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingRef": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "departureIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "busModelName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "seatNumbers": {
+          "type": "array",
+          "description": "Selected seat numbers (1 to 6 seats per booking)."
+        },
+        "passengerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "passengerEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "passengerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "upi", "wallet"]
+        },
+        "totalPaid": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "reminderLeadMinutes": {
+          "type": "number"
+        },
+        "reminderEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "tripId",
+        "routeId",
+        "bookingRef",
+        "origin",
+        "destination",
+        "departureIso",
+        "busModelName",
+        "seatNumbers",
+        "passengerName",
+        "passengerEmail",
+        "passengerPhone",
+        "paymentMethod",
+        "totalPaid",
+        "status",
+        "reminderLeadMinutes",
+        "reminderEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FavoriteRoute": {
+      "title": "FavoriteRoute",
+      "description": "User-saved favorite bus route for quick one-click rebooking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "routeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "busModelId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "routeId", "origin", "destination", "busModelId", "createdAt"]
+    },
+    "DepartureReminder": {
+      "title": "DepartureReminder",
+      "description": "Scheduled push notification departure reminder for a booked trip.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "routeLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "departureIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "leadMinutes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "sent", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "bookingId", "routeLabel", "departureIso", "leadMinutes", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripOccupancy" },
+      "description": "Publicly readable real-time seat occupancy per scheduled trip."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private user bookings containing passenger PII and ticket details."
+    },
+    "/users/{userId}/favorites/{routeId}": {
+      "schema": { "$ref": "#/entities/FavoriteRoute" },
+      "description": "User saved favorite routes for quick booking."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/DepartureReminder" },
+      "description": "Scheduled departure push notification reminders owned by the user."
+    }
+  }
+}

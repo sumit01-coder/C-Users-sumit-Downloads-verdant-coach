@@ -1,0 +1,6 @@
+{
+  "name": "Verdant Coach",
+  "description": "Explore intercity bus routes, inspect open-source fleet seat layouts with live occupancy, track coaches in real time, and book securely with departure reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,166 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom Leaflet marker & popup polish for white-and-green theme */
+.verdant-bus-marker {
+  background: transparent;
+  border: none;
+}
+
+.verdant-bus-pin-wrap {
+  position: relative;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.verdant-bus-model-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.verdant-bus-pulse-ring {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.3);
+  border: 1.5px solid rgba(5, 150, 105, 0.45);
+  animation: verdant-gps-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.verdant-bus-svg-rotator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.32));
+  transition: transform 0.25s linear;
+}
+
+.verdant-bus-caption {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.verdant-bus-caption-selected {
+  background: #064e3b;
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(4, 120, 87, 0.35);
+}
+
+.verdant-bus-caption-other {
+  background: rgba(255, 255, 255, 0.96);
+  color: #065f46;
+  border: 1.5px solid #059669;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
+}
+
+.verdant-bus-speed-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.verdant-bus-caption-selected .verdant-bus-speed-text {
+  color: #6ee7b7;
+}
+
+.verdant-bus-caption-other .verdant-bus-speed-text {
+  color: #047857;
+}
+
+.verdant-bus-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #34d399;
+  animation: verdant-dot-blink 1.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.verdant-route-flow {
+  animation: verdant-dash-flow 18s linear infinite;
+}
+
+@keyframes verdant-gps-pulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.8;
+  }
+  75% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes verdant-dot-blink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes verdant-dash-flow {
+  to {
+    stroke-dashoffset: -360;
+  }
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  border: 1px solid #d1fae5;
+  box-shadow: 0 10px 25px -5px rgba(4, 120, 87, 0.14);
+}
+
+.leaflet-popup-tip {
+  background: #ffffff;
+}

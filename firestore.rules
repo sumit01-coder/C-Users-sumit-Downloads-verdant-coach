@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check document (non-PII)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Shared security primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validation Blueprint: TripOccupancy (Non-PII real-time seat state)
+    function isValidTripOccupancy(data) {
+      return data.keys().hasAll(['tripId', 'routeId', 'busModelId', 'occupiedSeats', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly(['tripId', 'routeId', 'busModelId', 'occupiedSeats', 'isPublic', 'updatedAt'])
+        && isValidId(data.tripId)
+        && isValidId(data.routeId)
+        && isValidId(data.busModelId)
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.occupiedSeats is list
+        && data.occupiedSeats.size() <= 72
+        && (data.occupiedSeats.size() == 0 || (data.occupiedSeats[0] is string && data.occupiedSeats[0].size() <= 12))
+        && data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: Booking (Strictly private PII)
+    function isValidBooking(data, ownerUid) {
+      return data.keys().hasAll([
+          'userId', 'tripId', 'routeId', 'bookingRef', 'origin', 'destination',
+          'departureIso', 'busModelName', 'seatNumbers', 'passengerName',
+          'passengerEmail', 'passengerPhone', 'paymentMethod', 'totalPaid',
+          'status', 'reminderLeadMinutes', 'reminderEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'tripId', 'routeId', 'bookingRef', 'origin', 'destination',
+          'departureIso', 'busModelName', 'seatNumbers', 'passengerName',
+          'passengerEmail', 'passengerPhone', 'paymentMethod', 'totalPaid',
+          'status', 'reminderLeadMinutes', 'reminderEnabled', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == ownerUid
+        && isValidId(data.tripId)
+        && isValidId(data.routeId)
+        && isValidString(data.bookingRef, 6, 24)
+        && data.bookingRef.matches('^[A-Z0-9\\-]+$')
+        && isValidString(data.origin, 2, 100)
+        && isValidString(data.destination, 2, 100)
+        && isValidString(data.departureIso, 10, 40)
+        && isValidString(data.busModelName, 2, 80)
+        && data.seatNumbers is list
+        && data.seatNumbers.size() >= 1
+        && data.seatNumbers.size() <= 6
+        && data.seatNumbers[0] is string
+        && data.seatNumbers[0].size() <= 12
+        && isValidString(data.passengerName, 2, 100)
+        && isValidString(data.passengerEmail, 5, 120)
+        && isValidString(data.passengerPhone, 7, 24)
+        && data.paymentMethod in ['card', 'upi', 'wallet']
+        && data.totalPaid is number
+        && data.totalPaid > 0
+        && data.totalPaid <= 100000
+        && data.status in ['confirmed', 'cancelled']
+        && data.reminderLeadMinutes is number
+        && data.reminderLeadMinutes >= 5
+        && data.reminderLeadMinutes <= 1440
+        && data.reminderEnabled is bool
+        && data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: FavoriteRoute
+    function isValidFavorite(data, ownerUid) {
+      return data.keys().hasAll(['userId', 'routeId', 'origin', 'destination', 'busModelId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'routeId', 'origin', 'destination', 'busModelId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == ownerUid
+        && isValidId(data.routeId)
+        && isValidString(data.origin, 2, 100)
+        && isValidString(data.destination, 2, 100)
+        && isValidId(data.busModelId)
+        && data.createdAt == request.time;
+    }
+
+    // Validation Blueprint: DepartureReminder
+    function isValidReminder(data, ownerUid) {
+      return data.keys().hasAll(['userId', 'bookingId', 'routeLabel', 'departureIso', 'leadMinutes', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'bookingId', 'routeLabel', 'departureIso', 'leadMinutes', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == ownerUid
+        && isValidId(data.bookingId)
+        && isValidString(data.routeLabel, 3, 140)
+        && isValidString(data.departureIso, 10, 40)
+        && data.leadMinutes is number
+        && data.leadMinutes >= 5
+        && data.leadMinutes <= 1440
+        && data.status in ['scheduled', 'sent', 'dismissed']
+        && data.updatedAt == request.time;
+    }
+
+    // Public real-time trip occupancy (zero PII)
+    match /trips/{tripId} {
+      allow get: if isValidId(tripId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(tripId)
+        && isValidTripOccupancy(incoming())
+        && incoming().tripId == tripId;
+
+      allow update: if isVerifiedUser()
+        && isValidId(tripId)
+        && isValidTripOccupancy(incoming())
+        && incoming().tripId == existing().tripId
+        && incoming().routeId == existing().routeId
+        && incoming().busModelId == existing().busModelId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['occupiedSeats', 'updatedAt'])
+        && incoming().occupiedSeats.hasAll(existing().occupiedSeats);
+    }
+
+    // User-scoped collections
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /bookings/{bookingId} {
+        allow get: if isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(bookingId)
+          && isOwner(userId)
+          && isValidBooking(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().status == 'confirmed';
+
+        allow update: if isValidId(userId)
+          && isValidId(bookingId)
+          && isOwner(userId)
+          && isValidBooking(incoming(), userId)
+          && existing().status != 'cancelled'
+          && incoming().userId == existing().userId
+          && incoming().tripId == existing().tripId
+          && incoming().routeId == existing().routeId
+          && incoming().bookingRef == existing().bookingRef
+          && incoming().createdAt == existing().createdAt
+          && (
+            (incoming().status == 'cancelled'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reminderEnabled', 'updatedAt']))
+            ||
+            (incoming().status == existing().status
+              && incoming().diff(existing()).affectedKeys().hasOnly(['reminderLeadMinutes', 'reminderEnabled', 'updatedAt']))
+          );
+
+        allow delete: if false;
+      }
+
+      match /favorites/{routeId} {
+        allow get: if isValidId(userId) && isValidId(routeId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(routeId)
+          && isOwner(userId)
+          && isValidFavorite(incoming(), userId)
+          && incoming().routeId == routeId;
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) && isValidId(routeId) && isOwner(userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isValidId(userId) && isValidId(reminderId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(reminderId)
+          && isOwner(userId)
+          && isValidReminder(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().status == 'scheduled';
+
+        allow update: if isValidId(userId)
+          && isValidId(reminderId)
+          && isOwner(userId)
+          && isValidReminder(incoming(), userId)
+          && existing().status != 'dismissed'
+          && incoming().userId == existing().userId
+          && incoming().bookingId == existing().bookingId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['leadMinutes', 'status', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(reminderId) && isOwner(userId);
+      }
+    }
+  }
+}
